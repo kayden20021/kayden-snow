@@ -1,5 +1,5 @@
 <!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#070d1c"><title>雪夜邮局</title>
+<meta name="theme-color" content="#070d1c"><title>雪夜邮局 · Kayden</title>
 <style>
 :root{--night:#070d1c;--candle:#f3cf93;--paper:#f8f1e3;--ink:#3b2622;--berry:#8b2230;--song:"Songti SC","Noto Serif SC","Source Han Serif SC",Georgia,serif;--kai:"Kaiti SC",STKaiti,KaiTi,"Songti SC",serif;--ui:system-ui,"PingFang SC","Microsoft YaHei",sans-serif}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
@@ -62,7 +62,7 @@ dialog[open]{animation:rise .55s cubic-bezier(.2,.8,.2,1)}@keyframes rise{from{o
 @media(prefers-reduced-motion:reduce){dialog[open],#letter[open]{animation:none}#film div{animation-duration:200s}.flip div{transition:none}}
 </style></head><body><main>
 <canvas id="view" tabindex="0" aria-label="可以左右转动的三维圣诞树，方向键也能转动"></canvas>
-<header><i>Merry Christmas</i><h1>雪夜邮局</h1><p>北境来信　·　开张第 <b id="days"></b> 天</p></header>
+<header><i>Kayden’s Snow Post</i><h1>雪夜邮局</h1><p>北境来信　·　开张第 <b id="days"></b> 天</p></header>
 <button id="sound" class="quiet" aria-label="环境音效"><svg viewBox="0 0 24 24"><path d="M4 9.5v5h3.5L12 18.5v-13L7.500 9.500z"/><path class="wave" d="M15.500 9a4.500 4.500 0 0 1 0 6M18 6.500a8 8 0 0 1 0 11"/><path class="mute" d="M16 9.500l5 5M21 9.500l-5 5"/></svg></button>
 <footer><div id="dots" aria-hidden="true"></div><div id="node" aria-live="polite" hidden><b></b><span></span></div><p id="tip" aria-live="polite"></p><div id="tray" hidden></div><div id="film" hidden><div></div></div><div class="row"><button class="main" id="go"><span></span></button><button class="quiet" id="again" hidden>重新装饰</button></div></footer>
 <div id="plate" aria-hidden="true">SNOW POST</div><div id="chapter" aria-live="polite"></div><div id="story" aria-live="polite"></div><button id="skip" class="quiet" hidden>跳过</button>
