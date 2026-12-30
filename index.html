@@ -60,11 +60,19 @@ dialog[open]{animation:rise .55s cubic-bezier(.2,.8,.2,1)}@keyframes rise{from{o
 #fail{position:absolute;inset:0;display:grid;place-content:center;padding:30px;text-align:center;line-height:1.8;background:var(--night)}[hidden]{display:none!important}
 @media(max-height:560px){header p{display:none}#tip{margin-bottom:7px}.flip img{max-height:46dvh}}
 @media(prefers-reduced-motion:reduce){dialog[open],#letter[open]{animation:none}#film div{animation-duration:200s}.flip div{transition:none}}
+#palette{display:inline-flex;gap:2px;border-radius:32px;padding:3px;background:#11172ad9;border:1px solid #ffe5ba52;pointer-events:auto}
+#palette button{font-size:14px;min-height:44px;padding:0 17px;background:transparent;color:#fff4ea}
+#palette button::before{content:"";display:inline-block;margin-right:7px;background:#efb657;width:10px;height:10px;border-radius:50%;box-shadow:0 0 8px #efb65766}
+#palette button[data-mode="rose"]::before{background:#ff8cb8;box-shadow:0 0 8px #ff8cb877}
+#palette button[aria-pressed="true"]{color:#381e1b;background:#ffe6b7}
+#palette button[data-mode="rose"][aria-pressed="true"]{background:#ffdaea}
+:root[data-mode="rose"]{--candle:#ffc4d9}
+@media(max-height:520px) and (orientation:landscape){#palette{position:fixed;bottom:8px;left:10px;flex-direction:column}#palette button{padding:0 10px}}
 </style></head><body><main>
 <canvas id="view" tabindex="0" aria-label="可以左右转动的三维圣诞树，方向键也能转动"></canvas>
 <header><i>Kayden’s Snow Post</i><h1>雪夜邮局</h1><p>北境来信　·　开张第 <b id="days"></b> 天</p></header>
 <button id="sound" class="quiet" aria-label="环境音效"><svg viewBox="0 0 24 24"><path d="M4 9.5v5h3.5L12 18.5v-13L7.500 9.500z"/><path class="wave" d="M15.500 9a4.500 4.500 0 0 1 0 6M18 6.500a8 8 0 0 1 0 11"/><path class="mute" d="M16 9.500l5 5M21 9.500l-5 5"/></svg></button>
-<footer><div id="dots" aria-hidden="true"></div><div id="node" aria-live="polite" hidden><b></b><span></span></div><p id="tip" aria-live="polite"></p><div id="tray" hidden></div><div id="film" hidden><div></div></div><div class="row"><button class="main" id="go"><span></span></button><button class="quiet" id="again" hidden>重新装饰</button></div></footer>
+<footer><div id="dots" aria-hidden="true"></div><div id="node" aria-live="polite" hidden><b></b><span></span></div><p id="tip" aria-live="polite"></p><div id="palette" role="group" aria-label="圣诞树配色" hidden><button data-mode="gold">暖金夜</button><button data-mode="rose">玫瑰雪</button></div><div id="tray" hidden></div><div id="film" hidden><div></div></div><div class="row"><button class="main" id="go"><span></span></button><button class="quiet" id="again" hidden>重新装饰</button></div></footer>
 <div id="plate" aria-hidden="true">SNOW POST</div><div id="chapter" aria-live="polite"></div><div id="story" aria-live="polite"></div><button id="skip" class="quiet" hidden>跳过</button>
 <div id="fail" hidden>这个浏览器打不开三维画面。<br>请换用 Safari 或 Chrome 再打开一次。</div></main>
 <dialog id="card" aria-label="我们的照片"><button class="flip" id="flip" aria-label="翻到另一张照片"><div><img alt="我们的回忆，第一张"><span></span></div><div><img alt="我们的回忆，第二张"><span></span></div></button><p id="cap"></p><div class="row"><button class="quiet" id="turn">翻到另一张</button><button class="main" id="hang"><span></span></button></div></dialog>
@@ -1011,7 +1019,9 @@ const ART={"env": "data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAUEBA
 const HEAD=`#version 300 es
 precision highp float;precision highp int;
 uniform vec4 uCam,uView;uniform vec2 uZ;uniform float uT,uAng,uLit[8],uGlow;uniform vec4 uHeld;
-const vec3 WARM=vec3(1.,.56,.21),SKY=vec3(.11,.17,.34),MOON=vec3(.42,.55,.86);
+uniform float uRose;
+#define WARM mix(vec3(1.,.56,.21),vec3(1.,.31,.55),uRose)
+const vec3 SKY=vec3(.11,.17,.34),MOON=vec3(.42,.55,.86);
 const vec3 MDIR=vec3(-.42,.68,.6);
 vec3 eye(){return vec3(0.,uCam.z,uCam.w);}
 vec4 proj(vec3 p){float w=uCam.w-p.z;vec4 c=vec4(uCam.x*p.x,uCam.y*(p.y-uCam.z)+uView.x*w,uZ.x*w+uZ.y,w);c.xy=c.xy*uView.y+uView.zw*w;return c;}
@@ -1061,6 +1071,9 @@ vec3 O=normalize(vec3(W.x,.22,W.z));vec3 md=normalize(MDIR);
 float up=clamp(T.y*.6+spin(Z).y*.0+.5,0.,1.);
 vec3 alb=mix(vec3(.010,.040,.022),vec3(.030,.098,.052),fn*.6+rn*.4);alb=mix(alb,vec3(.055,.105,.040),step(.86,rn)*.5);
 float fr=clamp(ao*1.35-.42,0.,1.)*(.22+.78*tip)*(.35+.65*up)*(.55+.6*rn);alb=mix(alb,vec3(.27,.38,.37),fr*fr*.62);
+// Rose needles retain the original lighting and snow coverage.
+vec3 pink=mix(vec3(.14,.019,.055),vec3(.52,.095,.19),fn*.6+rn*.4);
+alb=mix(alb,mix(pink,vec3(.94,.65,.82),clamp(fr*fr,0.,1.)),uRose);
 if(stem)alb=vec3(.045,.026,.014);
 float km=sqrt(max(0.,1.-pow(dot(TW,md),2.)));
 vec3 c=SKY*(.35+.9*up)*ao*.95+MOON*km*ao*ao*pow(clamp(dot(O,md)*.7+.3,0.,1.),2.2)*1.05*(.35+.65*fn);
@@ -1304,7 +1317,22 @@ const PR={}
 for(let k in SH){let p=gl.createProgram();SH[k].forEach((src,i)=>{let s=gl.createShader(i?gl.FRAGMENT_SHADER:gl.VERTEX_SHADER);gl.shaderSource(s,src);gl.compileShader(s);if(!gl.getShaderParameter(s,gl.COMPILE_STATUS)&&!gl.isContextLost())throw Error(k+i+gl.getShaderInfoLog(s));gl.attachShader(p,s)});gl.linkProgram(p)
 if(!gl.getProgramParameter(p,gl.LINK_STATUS))throw Error(k+gl.getProgramInfoLog(p));PR[k]={p,u:{}};for(let i=0,n=gl.getProgramParameter(p,gl.ACTIVE_UNIFORMS);i<n;i++){let a=gl.getActiveUniform(p,i).name;PR[k].u[a.replace('[0]','')]=gl.getUniformLocation(p,a)}}
 let U
+const palette=$('#palette')
+let roseMode=false
+function setPalette(mode){
+ roseMode=mode==='rose'
+ document.documentElement.dataset.mode=roseMode?'rose':'gold'
+ for(const button of palette.children) button.setAttribute('aria-pressed',String(button.dataset.mode===document.documentElement.dataset.mode))
+}
+let preferred
+try{preferred=localStorage.getItem('snow-post:palette')}catch{}
+setPalette(preferred)
+for(const button of palette.children)button.onclick=()=>{
+ setPalette(button.dataset.mode)
+ try{localStorage.setItem('snow-post:palette',button.dataset.mode)}catch{}
+}
 function use(k){gl.useProgram(PR[k].p);U=PR[k].u
+if(U.uRose)gl.uniform1f(U.uRose,roseMode?1:0)
 const rv=view.scene===3;if(U.uCam)rv?gl.uniform4f(U.uCam,2*view.rf/view.W,2*view.rf/view.H,REYE,0):gl.uniform4f(U.uCam,2*view.f/view.W,2*view.f/view.H,EYE,DIST)
 if(U.uView)rv?gl.uniform4f(U.uView,1-2*view.rh/view.H,1,0,0):gl.uniform4f(U.uView,1-2*view.hy/view.H,view.z,view.ox,view.oy)
 if(U.uZ)gl.uniform2f(U.uZ,40.8/39.2,-64/39.2)
@@ -1708,7 +1736,9 @@ let phase='intro',cur=-1,hung=[],toys=[],held=null,goal={z:1,ox:0,oy:0},goalPan=
 const label=(b,s)=>b.querySelector('span').textContent=s
 function days(){let n=new Date();$('#days').textContent=1+Math.round((Date.UTC(n.getFullYear(),n.getMonth(),n.getDate())-Date.UTC(SINCE[0],SINCE[1]-1,SINCE[2]))/864e5)}days();setInterval(days,3e4)
 const IS=(...a)=>a.includes(phase)
-function ui(){if(phase==='lit')earn(0);if(phase==='lakedone')earn(1);if(phase==='riverdone')earn(2);let n=hung.length,lake=view.scene===1,tot=lake?5:7,on=lake?found:n
+function ui(){
+palette.hidden=phase!=='intro'
+if(phase==='lit')earn(0);if(phase==='lakedone')earn(1);if(phase==='riverdone')earn(2);let n=hung.length,lake=view.scene===1,tot=lake?5:7,on=lake?found:n
 $('#dots').innerHTML='<s></s>'.repeat(tot);[...$('#dots').children].forEach((d,i)=>d.classList.toggle('on',i<on))
 again.hidden=!IS('end','fin');again.textContent=phase==='fin'?'从头再玩':'收进水晶球';go.hidden=IS('intro','owl');$('#film').hidden=phase!=='fin';$('header').className=phase==='intro'?'big':IS('story','outro')?'off':'';$('#skip').hidden=!IS('story','outro','river','owl');$('#node').hidden=!IS('river','riverdone');tip.classList.toggle('soft',phase==='river');$('#dots').hidden=IS('river','riverdone','intro','decor','owl','lit2','end','fin');tray.hidden=phase!=='decor';cv.classList.toggle('place',phase==='place')
 view.wantFoot=phase==='decor'?236:182
