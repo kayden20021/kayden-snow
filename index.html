@@ -121,6 +121,9 @@ dialog[open]{animation:rise .55s cubic-bezier(.2,.8,.2,1)}@keyframes rise{from{o
 <button id="make" hidden>✧ 制作礼物</button>
 <dialog id="studio" aria-label="圣诞礼物制作器">
 <div class="studioTop"><div><small>KAYDEN’S SNOW POST</small><h2>制作圣诞礼物</h2></div><button id="leave" aria-label="返回游戏">×</button></div>
+<div class="shelf"><strong>☁　云端礼物与分享</strong>
+<p>先登录云端版，再转入当前礼物。点击云端保存后，可跨设备打开、生成链接和二维码。</p>
+<div class="tools"><a style="color:#ffda9f;padding:8px" href="https://kayden-snow-cloud.afloatarena66.chatgpt.site/#studio" target="_blank" rel="noopener">注册 / 登录 ↗</a><button id="transfer">转入云端版</button></div></div>
 <div class="shelf">
 <div class="pair"><strong>我的草稿</strong><span role="status" id="saveState">读取中…</span></div>
 <select id="draftList" aria-label="切换礼物草稿"></select>
@@ -2555,6 +2558,22 @@ if(!gift) (() => {
  field('removeDraft').onclick=()=>{
    if(confirm('永久删除「'+(current.values[0].trim()||'未命名礼物')+'」的本机草稿和照片？此操作无法撤销。'))manage('remove')
  }
+ /*bridge*/
+ field('transfer').onclick=()=>{
+   if(busy||locked||!date.checkValidity()){alert('请等待照片处理完成并检查日期');return}
+   if(!confirm('将这份礼物的照片和信件传入云端版编辑器？登录后点保存才会上传。'))return
+   const origin='https://kayden-snow-cloud.afloatarena66.chatgpt.site'
+   const payload={type:'snow-import',values:ids.map(id=>field(id).value),photos:photos.slice()}
+   const win=window.open(origin+'/#import','_blank')
+   if(!win){alert('请允许打开新窗口');return}
+   function send(e){
+     if(e.source!==win||e.origin!==origin||e.data!=='snow-ready')return
+     win.postMessage(payload,origin);window.removeEventListener('message',send)
+   }
+   window.addEventListener('message',send)
+   setTimeout(()=>window.removeEventListener('message',send),60000)
+ }
+ /*endbridge*/
  $('#make').onclick=()=>{
    if(!opened){shade.value=roseMode?'rose':'gold';sky.selectedIndex=weather;opened=true;manage('open')}
    studio.showModal();refresh()
