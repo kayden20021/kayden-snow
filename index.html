@@ -99,6 +99,12 @@ dialog[open]{animation:rise .55s cubic-bezier(.2,.8,.2,1)}@keyframes rise{from{o
 #trial{width:100vw;height:100dvh;max-height:100dvh;border:0;border-radius:0}
 #trial iframe{width:100%;height:calc(100% - 48px);display:block;border:0}
 @media(max-width:640px){.desk{display:block;padding:0 14px}.studioTop,.actions{padding:10px 14px}#studio{max-height:100dvh;border-radius:0}#studio h2{font-size:20px}}
+.shelf{background:#192e46;border:1px solid #ffffff20;border-radius:14px;margin:0 14px 8px;padding:12px}
+#saveState{color:#ffda9f;font-size:12px;text-align:right;flex:1}
+.tools{display:flex;gap:6px;margin-top:8px;flex-wrap:wrap}
+#studio .tools button{padding:0 10px;font-size:13px;min-height:38px}
+#studio #removeDraft{color:#ffc0bb;margin-left:auto}
+#studio .shelf p{margin:7px 0 0;font-size:12px}
 </style></head><body><main>
 <canvas id="view" tabindex="0" aria-label="可以左右转动的三维圣诞树，方向键也能转动"></canvas>
 <header><i>Kayden’s Snow Post</i><h1>雪夜邮局</h1><p>北境来信　·　开张第 <b id="days"></b> 天</p></header>
@@ -115,6 +121,12 @@ dialog[open]{animation:rise .55s cubic-bezier(.2,.8,.2,1)}@keyframes rise{from{o
 <button id="make" hidden>✧ 制作礼物</button>
 <dialog id="studio" aria-label="圣诞礼物制作器">
 <div class="studioTop"><div><small>KAYDEN’S SNOW POST</small><h2>制作圣诞礼物</h2></div><button id="leave" aria-label="返回游戏">×</button></div>
+<div class="shelf">
+<div class="pair"><strong>我的草稿</strong><span role="status" id="saveState">读取中…</span></div>
+<select id="draftList" aria-label="切换礼物草稿"></select>
+<div class="tools"><button id="newDraft">＋ 新建</button><button id="copyDraft">复制</button><button id="removeDraft">删除</button><button id="retrySave" hidden>重试</button></div>
+<p>仅保存在本机当前浏览器，共用设备上的其他人也能看到。清除网站数据或关闭无痕窗口会丢失草稿。</p>
+</div>
 <div class="desk">
 <section>
 <div class="pair"><label>收件人<input id="recipient" maxlength="16" placeholder="亲爱的你"></label><label>寄件人<input id="sender" maxlength="16" placeholder="雪原邮差"></label></div>
@@ -126,7 +138,7 @@ dialog[open]{animation:rise .55s cubic-bezier(.2,.8,.2,1)}@keyframes rise{from{o
 </section>
 <section>
 <article id="proof"><small id="sceneName"></small><img alt="卡片预览" id="cover"><strong id="countDays"></strong><div id="paperText"></div></article>
-<p>照片依次放进七份礼物和五盏湖灯，空位用冬景补齐。导出文件内含照片和信件，请只发给信任的人。刷新会清空草稿。</p>
+<p>照片依次放进七份礼物和五盏湖灯，空位用冬景补齐。导出文件内含照片和信件，请只发给信任的人。导出仅包含当前礼物。</p>
 </section>
 </div>
 <div class="actions"><button id="tryGift">试玩礼物</button><button id="sendGift">导出专属网页 ↓</button></div>
@@ -2401,8 +2413,150 @@ if(!gift) (() => {
  date.max=date.value=new Date(today.getTime()-today.getTimezoneOffset()*60000).toISOString().slice(0,10)
  field('message').value='今年的雪，落在我们一起走过的路上。\n愿以后的每个冬天，都有一盏灯等你回家。'
  let opened=false,busy=false
+ const list=field('draftList'),status=field('saveState')
+ const ids=['recipient','sender','since','message','shade','skyChoice']
+ const defaults=()=>['','',date.max,initialLetter,roseMode?'rose':'gold',sky.options[weather].value]
+ const initialLetter=field('message').value
+ const key='kayden-snow:last'
+ let db,current,records=[],locked=false,pending=0,failed=false,dirtyPhotos=false
+ function controls(){
+   const stop=locked||busy||!db
+   list.disabled=field('copyDraft').disabled=field('newDraft').disabled=stop||failed
+   field('removeDraft').disabled=stop||!current?.rev
+   field('retrySave').hidden=!failed
+   field('retrySave').disabled=stop
+   studio.querySelector('.desk').inert=locked
+   for(const id of ids)field(id).disabled=locked
+   files.disabled=locked||busy
+ }
+ function labels(){
+   list.replaceChildren()
+   for(const r of [current,...records.filter(r=>r.id!==current.id)]){
+     const title=r.values[0].trim()||'未命名礼物'
+     list.add(new Option(title+' · '+r.count+' 张 · '+new Date(r.time).toLocaleString('zh-CN',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit',second:'2-digit'}),r.id))
+   }
+   list.value=current.id
+ }
+ function transaction(write,action){
+   return new Promise((resolve,reject)=>{
+     const tx=db.transaction(['letters','albums'],write?'readwrite':'readonly')
+     tx.oncomplete=()=>resolve()
+     tx.onabort=()=>reject(tx.error)
+     action(tx.objectStore('letters'),tx.objectStore('albums'),tx)
+   })
+ }
+ function remember(){
+   try{localStorage.setItem(key,current.id)}catch{}
+ }
+ function save(withPhotos=false){
+   if(!db||locked)return
+   dirtyPhotos ||= withPhotos
+   current.values=ids.map(id=>field(id).value)
+   current.time=Date.now();current.count=photos.length
+   labels()
+   if(pending){pending++;return}
+   pending=1
+   persist()
+ }
+ async function persist(){
+   status.textContent='保存中…'
+   const row={...current,rev:current.rev+1},album=dirtyPhotos?photos.slice():null
+   dirtyPhotos=false
+   try{
+     await transaction(true,(letters,albums,tx)=>{
+       letters.get(row.id).onsuccess=e=>{
+         if((e.target.result?.rev||0)!==current.rev){tx.abort();return}
+         letters.put(row)
+         if(album)albums.put(album,row.id)
+       }
+     })
+     current.rev=row.rev
+     records=[row,...records.filter(r=>r.id!==row.id)]
+     remember();failed=false
+     if(pending>1){pending=1;return persist()}
+     status.textContent='已存本机 · '+new Date().toTimeString().slice(0,5)
+   }catch(err){
+     dirtyPhotos ||= !!album
+     failed=true
+     status.textContent=err?'未保存，请检查空间或先导出':'其他页面已修改，请先导出再刷新'
+   }
+   pending=0;controls()
+ }
+ function blank(){
+   return {id:crypto.randomUUID(),values:defaults(),count:0,time:Date.now(),rev:0}
+ }
+ function show(row,album){
+   current={...row}
+   ids.forEach((id,i)=>field(id).value=row.values[i])
+   photos.splice(0,photos.length,...album)
+   note.textContent='支持 JPG、PNG、WebP，点缩略图移除。'
+   labels();renderPhotos();studio.scrollTop=0
+   status.textContent=row.rev?'已恢复本机草稿':'编辑后自动保存'
+   if(row.rev)remember()
+ }
+ async function manage(mode,id){
+   if(locked||busy)return
+   locked=true;controls()
+   try{
+     while(pending)await new Promise(r=>setTimeout(r,20))
+     if(failed&&mode!=='remove')return
+     if(mode==='open'){
+       db=await new Promise((resolve,reject)=>{
+         const req=indexedDB.open('kayden-snow-gifts',1)
+         req.onupgradeneeded=()=>{
+           req.result.createObjectStore('letters',{keyPath:'id'})
+           req.result.createObjectStore('albums')
+         }
+         req.onsuccess=()=>resolve(req.result)
+         req.onerror=reject
+       })
+       try{id=localStorage.getItem(key)}catch{}
+     }
+     if(mode==='new'||mode==='copy'){
+       const row=blank()
+       if(mode==='copy'){
+         row.values=current.values.slice()
+         row.values[0]=(row.values[0]||'礼物').slice(0,12)+' 副本'
+       }
+       show(row,mode==='copy'?photos.slice():[])
+     }else{
+       let row,album=[]
+       await transaction(mode==='remove',(letters,albums,tx)=>{
+         if(mode==='remove'){
+           letters.get(current.id).onsuccess=e=>{
+             if(e.target.result?.rev!==current.rev){tx.abort();return}
+             letters.delete(current.id);albums.delete(current.id)
+             read()
+           }
+         }else read()
+         function read(){
+           letters.getAll().onsuccess=e=>{
+             records=e.target.result.sort((a,b)=>b.time-a.time)
+             row=records.find(r=>r.id===id)||records[0]
+             if(row)albums.get(row.id).onsuccess=e=>album=e.target.result||[]
+           }
+         }
+       })
+       failed=dirtyPhotos=false
+       show(row||blank(),album)
+     }
+   }catch{
+     status.textContent=db?'操作失败，请先导出再刷新':'浏览器存储不可用，请在离开前导出'
+     if(current)labels()
+     return
+   }finally{locked=false;controls();refresh()}
+   if(mode==='new'||mode==='copy')save(true)
+   else if(current.rev)remember()
+ }
+ list.onchange=()=>manage('switch',list.value)
+ field('newDraft').onclick=()=>manage('new')
+ field('copyDraft').onclick=()=>manage('copy')
+ field('retrySave').onclick=()=>save(true)
+ field('removeDraft').onclick=()=>{
+   if(confirm('永久删除「'+(current.values[0].trim()||'未命名礼物')+'」的本机草稿和照片？此操作无法撤销。'))manage('remove')
+ }
  $('#make').onclick=()=>{
-   if(!opened){shade.value=roseMode?'rose':'gold';sky.selectedIndex=weather;opened=true}
+   if(!opened){shade.value=roseMode?'rose':'gold';sky.selectedIndex=weather;opened=true;manage('open')}
    studio.showModal();refresh()
  }
  field('leave').onclick=()=>studio.close()
@@ -2418,20 +2572,20 @@ if(!gift) (() => {
    field('sceneName').textContent=shade.selectedOptions[0].text+' · '+sky.value+' · '+photos.length+'/12'
    field('cover').src=photos[0]||PHOTOS[sky.selectedIndex+1]
    field('proof').style.background='linear-gradient(160deg,'+['#344b6a','#536b85','#136966'][d.sky]+','+(d.theme==='rose'?'#622744':'#172131')+')'
-   buttons.forEach(b=>b.disabled=busy||!valid)
+   buttons.forEach(b=>b.disabled=busy||locked||!valid)
  }
- studio.oninput=refresh
+ studio.oninput=e=>{if(ids.includes(e.target.id)){refresh();save()}}
  function renderPhotos(){
    const thumbs=field('thumbs');thumbs.replaceChildren()
    photos.forEach((src,i)=>{
      const b=document.createElement('button'),img=new Image()
      b.setAttribute('aria-label','移除第 '+(i+1)+' 张照片');img.src=src;b.append(img)
-     b.onclick=()=>{if(!busy){photos.splice(i,1);renderPhotos()}}
+     b.onclick=()=>{if(!busy){photos.splice(i,1);renderPhotos();save(true)}}
      thumbs.append(b)
    });refresh()
  }
  files.onchange=async()=>{
-   busy=files.disabled=true;refresh();let missed=0
+   busy=files.disabled=true;controls();refresh();let missed=0
    for(const file of Array.from(files.files)){
      if(photos.length>=12||file.size>20*1024*1024||!/^image\/(jpeg|png|webp)$/.test(file.type)){missed++;continue}
      note.textContent='正在处理第 '+(photos.length+1)+' 张…'
@@ -2442,10 +2596,10 @@ if(!gift) (() => {
        const ctx=c.getContext('2d');ctx.fillStyle='#fff';ctx.fillRect(0,0,c.width,c.height);ctx.drawImage(img,0,0,c.width,c.height)
        const data=c.toDataURL('image/jpeg',.82)
        if(data.length<40)throw Error()
-       photos.push(data)
+       photos.push(data);save(true)
      }catch{missed++}finally{URL.revokeObjectURL(url)}
    }
-   files.value='';busy=files.disabled=false;renderPhotos()
+   files.value='';busy=files.disabled=false;controls();renderPhotos()
    note.textContent=missed?'跳过 '+missed+' 张。限 12 张，每张不超过 20 MB，支持 JPG、PNG、WebP。':'照片已在本机压缩，点缩略图可移除。'
  }
  function html(){
