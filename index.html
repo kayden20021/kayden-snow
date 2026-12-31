@@ -1,5 +1,5 @@
 <!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#070d1c"><title>雪夜邮局 · Kayden</title>
+<meta name="theme-color" content="#070d1c"><title>跨年邮局 · Kayden</title>
 <style>
 :root{--night:#070d1c;--candle:#f3cf93;--paper:#f8f1e3;--ink:#3b2622;--berry:#8b2230;--song:"Songti SC","Noto Serif SC","Source Han Serif SC",Georgia,serif;--kai:"Kaiti SC",STKaiti,KaiTi,"Songti SC",serif;--ui:system-ui,"PingFang SC","Microsoft YaHei",sans-serif}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
@@ -73,6 +73,18 @@ dialog[open]{animation:rise .55s cubic-bezier(.2,.8,.2,1)}@keyframes rise{from{o
 #palette{vertical-align:middle}
 @media(max-width:380px){#palette button{padding:0 10px}#weather{padding:0 9px}}
 @media(max-height:520px) and (orientation:landscape){#weather{position:fixed;right:10px;bottom:8px}}
+#yearPennants{position:absolute;pointer-events:none;display:flex;align-items:center;justify-content:center;gap:.23em;transform:translate(-50%,-50%);filter:drop-shadow(0 3px 4px #40151a99)}
+#yearPennants span{display:grid;place-items:center;background:linear-gradient(125deg,#dc4334,#931629 72%);color:#ffebae;width:1.17em;height:1.45em;border-radius:.55em;border:1px solid #ffcb70;font:bold 1em Georgia;box-shadow:inset 0 0 0 2px #ac2522,inset 0 0 0 3px #f9af5655}
+#yearPennants span:first-child{transform:translateY(-.32em) rotate(13deg)}
+#yearPennants span:last-child{transform:translateY(-.32em) rotate(-13deg)}
+#sparks{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;mix-blend-mode:screen}
+header:not(.personal) p{display:none}
+header h1{font-weight:700;color:#fff2ce;text-shadow:0 1px 12px #9a3216;letter-spacing:.2em}
+#midnight{font:600 clamp(12px,2vh,16px) var(--ui);font-variant-numeric:tabular-nums;color:#ffdf9b;text-shadow:0 2px 6px #280900}
+header:not(.big) #midnight{display:none}
+header.personal.big p{display:none}
+body #make{background:linear-gradient(130deg,#b73329,#791328);border:1px solid #ffcf83;color:#fff0ce}
+@media(max-height:520px){header.big{transform:none}header i{display:none}}
 #make{position:fixed;top:max(72px,calc(env(safe-area-inset-top) + 66px));right:12px;z-index:4;background:#301f2bcc;color:#ffdfab;border:1px solid #e9bb7955;font:14px var(--song);padding:0 14px}
 @media(max-width:720px){#make{top:auto;bottom:max(122px,calc(env(safe-area-inset-bottom) + 112px));right:8px;min-height:40px;font-size:13px;padding:0 10px}}
 #studio,#trial{background:#101e31;color:#fff2d9;width:min(820px,100%);max-height:96dvh;text-align:left;padding:0;border:1px solid #baa27266;border-radius:20px;overflow:auto;overscroll-behavior:contain;font:14px/1.55 var(--ui)}
@@ -105,24 +117,30 @@ dialog[open]{animation:rise .55s cubic-bezier(.2,.8,.2,1)}@keyframes rise{from{o
 #studio .tools button{padding:0 10px;font-size:13px;min-height:38px}
 #studio #removeDraft{color:#ffc0bb;margin-left:auto}
 #studio .shelf p{margin:7px 0 0;font-size:12px}
+
+#studio [hidden]{display:none!important}#studio #quickSend{background:#9a2529;color:#fff3ce}
 </style></head><body><main>
-<canvas id="view" tabindex="0" aria-label="可以左右转动的三维圣诞树，方向键也能转动"></canvas>
-<header><i>Kayden’s Snow Post</i><h1>雪夜邮局</h1><p>北境来信　·　开张第 <b id="days"></b> 天</p></header>
+<canvas id="view" tabindex="0" aria-label="可以左右转动的三维许愿树，方向键也能转动"></canvas>
+<canvas id="sparks" aria-hidden="true"></canvas><div id="yearPennants" aria-hidden="true"><span>2</span><span>0</span><span>2</span><span>7</span></div><header><i>Kayden · 2027</i><h1>跨年邮局</h1><p>北境来信　·　开张第 <b id="days"></b> 天</p><div id="midnight"></div></header>
 <button id="sound" class="quiet" aria-label="环境音效"><svg viewBox="0 0 24 24"><path d="M4 9.5v5h3.5L12 18.5v-13L7.500 9.500z"/><path class="wave" d="M15.500 9a4.500 4.500 0 0 1 0 6M18 6.500a8 8 0 0 1 0 11"/><path class="mute" d="M16 9.500l5 5M21 9.500l-5 5"/></svg></button>
-<footer><div id="dots" aria-hidden="true"></div><div id="node" aria-live="polite" hidden><b></b><span></span></div><p id="tip" aria-live="polite"></p><div id="palette" role="group" aria-label="圣诞树配色" hidden><button data-mode="gold">暖金夜</button><button data-mode="rose">玫瑰雪</button></div><button hidden id="weather" title="切换天气">轻雪</button><div id="tray" hidden></div><div id="film" hidden><div></div></div><div class="row"><button class="main" id="go"><span></span></button><button class="quiet" id="again" hidden>重新装饰</button></div></footer>
-<div id="plate" aria-hidden="true">SNOW POST</div><div id="chapter" aria-live="polite"></div><div id="story" aria-live="polite"></div><button id="skip" class="quiet" hidden>跳过</button>
+<footer><div id="dots" aria-hidden="true"></div><div id="node" aria-live="polite" hidden><b></b><span></span></div><p id="tip" aria-live="polite"></p><div id="palette" role="group" aria-label="许愿树配色" hidden><button data-mode="gold">暖金夜</button><button data-mode="rose">玫瑰雪</button></div><button hidden id="weather" title="切换天气">轻雪</button><div id="tray" hidden></div><div id="film" hidden><div></div></div><div class="row"><button class="main" id="go"><span></span></button><button class="quiet" id="again" hidden>重新装饰</button></div></footer>
+<div id="plate" aria-hidden="true">2027</div><div id="chapter" aria-live="polite"></div><div id="story" aria-live="polite"></div><button id="skip" class="quiet" hidden>跳过</button>
 <div id="fail" hidden>这个浏览器打不开三维画面。<br>请换用 Safari 或 Chrome 再打开一次。</div></main>
 <dialog id="card" aria-label="我们的照片"><button class="flip" id="flip" aria-label="翻到另一张照片"><div><img alt="我们的回忆，第一张"><span></span></div><div><img alt="我们的回忆，第二张"><span></span></div></button><p id="cap"></p><div class="row"><button class="quiet" id="turn">翻到另一张</button><button class="main" id="hang"><span></span></button></div></dialog>
-<dialog id="letter" tabindex="-1" aria-label="圣诞信"><div id="envl" aria-hidden="true" hidden><div class="in"></div><div class="note"></div><div class="front"></div><div class="lid"></div><div class="wax"><i class="wa"></i><i class="wb"></i><span class="crumbs"><b></b><b></b><b></b><b></b><b></b><b></b><b></b><b></b><b></b></span></div></div>
+<dialog id="letter" tabindex="-1" aria-label="新年信"><div id="envl" aria-hidden="true" hidden><div class="in"></div><div class="note"></div><div class="front"></div><div class="lid"></div><div class="wax"><i class="wa"></i><i class="wb"></i><span class="crumbs"><b></b><b></b><b></b><b></b><b></b><b></b><b></b><b></b><b></b></span></div></div>
 <div id="folds" aria-hidden="true" hidden><div><span class="pap"><s></s><s></s><s></s></span></div><div><span class="pap"><s></s><s></s><s></s></span></div><div><span class="pap"><s></s><s></s><s></s></span></div></div>
 <div id="sheet"><span class="pap" aria-hidden="true"><s></s><s></s><s></s><u></u><u></u></span><div id="ink" aria-hidden="true"><svg id="crest" viewBox="-130 -52 260 104" fill="none" stroke="#4a2a14" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" opacity=".82"><path d="M0-34 L11-17 H5 L17-1 H8 L22 17 H3 V25 H-3 V17 H-22 L-8-1 H-17 L-5-17 H-11Z" fill="#4a2a1422"/><path d="M0-47l2.600 5.500 6 .8-4.400 4.200 1.100 6-5.300-2.900-5.300 2.900 1.100-6-4.400-4.200 6-.8z" fill="#4a2a14"/><path d="M-9 8q9 6 17-1M-6-7q6 4 11-1M-30 34q30 12 60 0"/><g id="cr"><path d="M34 22C62 34 74 4 98 12c14 5 8 20-2 16-7-3-4-11 3-10M44 27c18-2 26-22 46-25M58 21c0-8 6-12 12-12M72 11c-1-8 4-13 11-14"/><path d="M113 6c-3-5-11-2-9 4 1 4 6 7 9 10 3-3 8-6 9-10 2-6-6-9-9-4z" fill="#8b2230" stroke="none"/></g><use href="#cr" transform="scale(-1 1)"/></svg></div><div id="stamp" aria-hidden="true"></div>
 <svg id="pen" aria-hidden="true" viewBox="0 0 96 176"><defs><linearGradient id="pg" x1="0" y1="1" x2="1" y2="0"><stop offset="0" stop-color="#d9cdb8"/><stop offset=".45" stop-color="#fbf6ea"/><stop offset="1" stop-color="#a98f70"/></linearGradient></defs><path d="M24 126C10 96 26 40 82 4c12 34 4 84-38 112l4-10-10 14 1-12-8 16z" fill="url(#pg)" stroke="#8d7455" stroke-width=".7"/><path d="M30 104c10-6 22-9 34-20M32 92c12-6 26-12 38-26M37 76c12-6 26-14 38-30M46 58c10-6 22-12 32-26M27 108l-6-18M33 90l-7-22M41 70l-5-20M52 50l-3-16M64 32l-2-12" stroke="#8d745577" stroke-width=".8" fill="none"/><path d="M82 4C50 44 34 86 14 154" stroke="#7a5f3e" stroke-width="2.200" fill="none" stroke-linecap="round"/><path d="M17 144l-9 24 3.500-1L20 146z" fill="#2a1a10"/></svg><div id="plain"></div></div>
 <div class="bar"><button class="main" id="fold"><span>收好这封信</span></button></div></dialog>
-<button id="make" hidden>✧ 制作礼物</button>
-<dialog id="studio" aria-label="圣诞礼物制作器">
-<div class="studioTop"><div><small>KAYDEN’S SNOW POST</small><h2>制作圣诞礼物</h2></div><button id="leave" aria-label="返回游戏">×</button></div>
+<button id="make" hidden>✧ 写新年信</button>
+<dialog id="studio" aria-label="新年礼物制作器">
+<div class="studioTop"><div><small>KAYDEN’S 2027</small><h2>制作新年礼物</h2></div><button id="leave" aria-label="返回游戏">×</button></div>
+<div class="shelf"><strong>✦　新年快信 · 免登录</strong>
+<p>只分享文字、署名、纪念日和主题，不含照片。内容写在网址里，任何拿到链接的人都能读，无法撤回。请勿填写隐私信息。</p>
+<div class="tools"><button id="quickSend">生成快信链接</button><button id="quickCopy" hidden>复制链接</button></div>
+<input hidden aria-label="快信网址" id="quickURL" readonly><p id="quickStatus" role="status"></p></div>
 <div class="shelf"><strong>☁　云端礼物与分享</strong>
-<p>先登录云端版，再转入当前礼物。点击云端保存后，可跨设备打开、生成链接和二维码。</p>
+<p>云端版仍为旧主题。跨年分享请用上方快信，带照片请在底部导出专属网页。</p>
 <div class="tools"><a style="color:#ffda9f;padding:8px" href="https://kayden-snow-cloud.afloatarena66.chatgpt.site/#studio" target="_blank" rel="noopener">注册 / 登录 ↗</a><button id="transfer">转入云端版</button></div></div>
 <div class="shelf">
 <div class="pair"><strong>我的草稿</strong><span role="status" id="saveState">读取中…</span></div>
@@ -136,7 +154,7 @@ dialog[open]{animation:rise .55s cubic-bezier(.2,.8,.2,1)}@keyframes rise{from{o
 <label>纪念日<input id="since" type="date" min="1900-01-01" required></label>
 <label>挑选回忆 · 最多 12 张<input id="pictures" type="file" accept="image/jpeg,image/png,image/webp" multiple></label>
 <div id="thumbs"></div><p id="notice" role="status">仅本机处理，支持 JPG、PNG、WebP。可分批添加，点缩略图移除。</p>
-<label>写给对方的信<textarea rows="4" maxlength="600" id="message" placeholder="写下想在雪夜说的话…"></textarea></label>
+<label>写给对方的信<textarea rows="4" maxlength="600" id="message" placeholder="写下想在零点说的话…"></textarea></label>
 <div class="pair"><label>树的颜色<select id="shade"><option value="gold">暖金夜</option><option value="rose">玫瑰雪</option></select></label><label>天气<select id="skyChoice"><option>轻雪</option><option>风雪</option><option>极光</option></select></label></div>
 </section>
 <section>
@@ -146,7 +164,7 @@ dialog[open]{animation:rise .55s cubic-bezier(.2,.8,.2,1)}@keyframes rise{from{o
 </div>
 <div class="actions"><button id="tryGift">试玩礼物</button><button id="sendGift">导出专属网页 ↓</button></div>
 </dialog>
-<dialog id="trial"><button id="backGift">← 继续编辑</button><iframe title="试玩圣诞礼物"></iframe></dialog>
+<dialog id="trial"><button id="backGift">← 继续编辑</button><iframe title="试玩新年礼物"></iframe></dialog>
 <script>/*ISC License
 
 Copyright (c) 2020, Kiril Vatev
@@ -1052,18 +1070,28 @@ OR IN CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.
 }(window, {}));
 
 </script><script>
-const gift=/*GIFT*/null
+function readGreeting(){
+ if(!location.hash.startsWith('#ny=')||location.hash.length>3400)return null
+ try{
+   const v=JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(location.hash.slice(4).replaceAll('-','+').replaceAll('_','/')),c=>c.charCodeAt(0))))
+   if(!Array.isArray(v)||v.length!==6||!v.every((x,i)=>typeof x==='string'&&x.length<=[16,16,10,600,4,2][i]))return null
+   const [to,from,date,body,theme,sky]=v
+   if(!/^\d{4}-\d\d-\d\d$/.test(date)||!Number.isFinite(Date.parse(date))||!['rose','gold'].includes(theme)||!['轻雪','风雪','极光'].includes(sky))return null
+   return {to,from,date,theme,sky:['轻雪','风雪','极光'].indexOf(sky),photos:[],letter:['致 '+to+'，',...body.split(/\n+/),'新年快乐！',from,date]}
+ }catch{return null}
+}
+const gift=/*GIFT*/null||readGreeting()
 const originalPage=gift?'':'<!doctype html>'+document.documentElement.outerHTML
-const SINCE=gift?gift.date.split('-').map(Number):[2020,12,1], ACTS=[['第一幕','圣诞小镇'],['第二幕','冰川湖'],['第三幕','时间长河'],['第四幕','雪原']]
-const OPENING=['有一封信，在雪里走了很久。','七枚邮票藏在礼物里。','把它们挂上树，给信使指路。']
-const ENDING=['灯火已经送到。','愿下一个冬天，也有人为你留灯。'],LASTLINE='明年初雪时再见。',RIVEREND='下一站，雪夜邮局'
-const LETTER=gift?gift.letter:['给点灯的人，','飞过湖面的时候，我看见了五盏灯。','风把我的地图吹走了，好在你点亮了那颗星。','这是今天的最后一封信。','愿你也能找到回家的路。','圣诞快乐！','雪原邮差','十二月二十五日']
+const SINCE=gift?gift.date.split('-').map(Number):[2020,12,1], ACTS=[['第一幕','跨年小镇'],['第二幕','冰川湖'],['第三幕','时间长河'],['第四幕','雪原']]
+const OPENING=['这一封信，从去年走到了新年。','七枚邮票藏在礼物里。','把它们挂上树，给信使指路。']
+const ENDING=['灯火已经送到。','愿你在 2027 年，常有好消息。'],LASTLINE='新的一年，见想见的人。',RIVEREND='下一站，跨年邮局'
+const LETTER=gift?gift.letter:['给点灯的人，','零点到了。','我把去年的最后一片雪，','夹进了今年的第一封信。','愿你想去的地方，都有一盏灯。','想见的人，也在走向你。','新年快乐！','跨年邮差','二〇二七年元旦']
 const titles=['初雪','松林','蓝调时刻','远山','烛火','晚霞','月出','回声','晴夜','薄雾','归途','晨光']
 const MEMORIES=titles.slice(0,7).map((s,i)=>[i,i+12,s,'第 '+(i+1)+' 枚邮票 · 翻面看看另一片天空'])
 const LAKE=titles.slice(7).map((s,i)=>[i+7,i+19,s,'让这一盏灯为远方的人引路。'])
 const RIVER=titles.map((s,i)=>[String(2015+i)+'.12',s,i,i+12])
 if(gift){
- document.title='给'+gift.to+'的圣诞礼物'
+ document.title='给'+gift.to+'的新年礼物'
  document.querySelector('header i').textContent=gift.from+' ♡ '+gift.to
  document.querySelector('header p').firstChild.textContent=gift.date+' · 相识第 '
  document.querySelector('header i').style.cssText='display:block;max-width:calc(80vw - 124px);margin:auto;white-space:nowrap;overflow:hidden;text-overflow:ellipsis'
@@ -1841,10 +1869,9 @@ const TOYS=[
 ...[[-.33,-.46,.35],[.33,-.46,-.35],[-.14,-.96,1.4],[.14,-.96,-1.4]].flatMap(([x,y,t])=>E(x,y,.05,.014,.07,.018,1,6,5,t))]},
 {n:'金铃铛',s:.21,o:[...lathe(poly([[.001,-.16],[.10,-.17],[.19,-.25],[.23,-.42],[.26,-.62],[.33,-.78],[.42,-.86],[.42,-.90],[.36,-.88]]),20,16,3),...E(0,-.92,0,.09,.09,.09,3,10,7),...E(-.17,-.11,.05,.17,.09,.06,4,8,6,.4),...E(.17,-.11,.05,.17,.09,.06,4,8,6,-.4),...E(-.05,-.13,.13,.05,.05,.05,0,8,6),...E(.05,-.13,.13,.05,.05,.05,0,8,6),...E(0,-.06,.13,.05,.05,.05,0,8,6)]},
 {n:'雪花',s:.24,o:[...loop,...[0,1,2,3,4,5].flatMap(i=>{let t=i*PI/3,c=cos(t),s=sin(t),at=(l,w)=>[-s*l+c*w,-.5+c*l+s*w];let[x,y]=at(.24,0),L=E(x,y,0,.026,.235,.026,5,6,6,t);for(let[l,k]of[[.22,.10],[.35,.075]])for(let g of[-1,1]){let[a,b]=at(l+k*.6,g*k*.6);L.push(...E(a,b,0,.019,k,.019,5,6,5,t-g*.85))}return L}),...E(0,-.5,0,.07,.07,.035,1,8,6)]},
-{n:'圣诞袜',s:.25,o:[...tube(poly([[0,-.12,0],[0,-.35,0],[0,-.58,0],[.03,-.72,0],[.15,-.80,0],[.30,-.82,0]]),v=>v<.6?.155:.15,14,20,0),...E(.31,-.82,0,.14,.145,.145,1,12,8),...E(-.03,-.78,0,.13,.13,.14,1,12,8),...tube(v=>[0,mix(-.24,-.03,v),0],v=>.17+.045*sin(PI*clamp(v,.02,.98)),14,6,1),...E(-.15,-.01,0,.02,.06,.02,0,6,5)]},
+{n:'如意灯笼',s:.25,o:[...loop,...E(0,-.40,0,.36,.31,.36,0,20,12),...[-.11,-.69].flatMap(y=>E(0,y,0,.17,.065,.17,3)),...Array.from({length:8},(_,i)=>tube(t=>{let a=i*PI/4,r=.365*sin(PI*t);return [cos(a)*r,-.4+.313*cos(PI*t),sin(a)*r]},.009,5,12,3)).flat(),...E(0,-.85,0,.055,.16,.055,0)]},
 {n:'松果',s:.17,o:[...loop,...E(0,-.5,0,.20,.42,.20,6,10,8),...Array.from({length:58},(_,i)=>{let v=(i+.5)/58,a=i*2.4,r=.30*sin(PI*(.12+.80*v))**.8,y=-.10-.80*v;return[...E(sin(a)*r,y,cos(a)*r,.075,.045,.075,6,6,4),...E(sin(a)*r*1.17,y+.022,cos(a)*r*1.17,.045,.018,.045,1,5,3)]}).flat()]},
-{n:'圣诞老人',s:.25,o:[...E(0,-.52,0,.23,.24,.21,8,14,10),...[-.21,-.14,-.05,.05,.14,.21].flatMap((x,i)=>E(x,-.66-.10*(1-abs(x)*4),.11-abs(x)*.25,.10,.17,.11,1,8,6)),...E(-.075,-.575,.21,.09,.035,.05,1,8,6,-.25),...E(.075,-.575,.21,.09,.035,.05,1,8,6,.25),...E(0,-.51,.23,.045,.04,.045,0,8,6),...E(-.08,-.44,.19,.022,.028,.02,7,6,5),...E(.08,-.44,.19,.022,.028,.02,7,6,5),
-...tube(poly([[0,-.42,0],[.0,-.26,0],[.03,-.13,0],[.12,-.05,0],[.22,-.10,0]]),v=>mix(.24,.03,clamp(v,0,1)**.8),14,12,0),...Array.from({length:12},(_,i)=>E(sin(i*TAU/12)*.225,-.37,cos(i*TAU/12)*.205,.075,.06,.075,1,7,5)).flat(),...E(.24,-.13,0,.065,.065,.065,1,9,7)]},
+{n:'新年金星',s:.24,o:[...loop,...Array.from({length:5},(_,i)=>{let a=i*TAU/5;return E(-.18*sin(a),-.5+.18*cos(a),0,.12,.3,.10,3,10,8,a)}).flat(),...E(0,-.5,0,.18,.18,.14,0)]},
 {n:'驯鹿',s:.25,o:[...E(0,-.56,0,.17,.22,.16,9,12,9),...E(0,-.74,.08,.13,.12,.13,8,12,8),...E(0,-.70,.21,.058,.052,.05,0,10,7),...E(-.075,-.52,.135,.024,.032,.02,7,6,5),...E(.075,-.52,.135,.024,.032,.02,7,6,5),...E(-.23,-.44,0,.11,.05,.035,9,8,6,-.35),...E(.23,-.44,0,.11,.05,.035,9,8,6,.35),
 ...[-1,1].flatMap(g=>[...tube(poly([[g*.07,-.38,0],[g*.13,-.24,0],[g*.24,-.15,0],[g*.25,-.02,0]]),.022,6,9,6),...E(g*.12,-.14,0,.02,.10,.02,6,6,5),...E(g*.31,-.14,0,.075,.018,.018,6,6,5,g*.5)]),...E(0,-.90,.02,.19,.055,.13,0,12,6),...E(0,-.94,.14,.05,.05,.04,3,8,6)]}]
 TOYS.forEach(t=>{t.m=mesh(t.o);t.s*=1.12})
@@ -2176,7 +2203,7 @@ passport.className='quiet'
 passport.style.cssText='position:fixed;left:10px;top:max(14px,env(safe-area-inset-top));z-index:9;font-size:13px;padding:0 12px;color:#ffe0a3'
 book.style.cssText='padding:18px;border:1px solid #ad8855;border-radius:20px;background:#0d1b30;color:#ffebbd;width:min(92vw,390px);text-align:center;max-height:90dvh;overflow:auto'
 book.innerHTML='<form method="dialog"><button class="quiet">返回旅途</button></form><canvas width="900" height="1150" style="display:block;width:100%;height:auto;margin:14px auto;border-radius:8px"></canvas><button class="quiet" id="saveStamp">保存纪念明信片</button>'
-book.setAttribute('aria-label','雪夜集章册')
+book.setAttribute('aria-label','新年集章册')
 document.body.append(passport,book)
 const stamps=['树顶星光','五盏湖灯','时间长河','雪鸮来信'], missions=['挂满七张卡片，长按许愿','找齐五盏灯，逐一点亮','沿河滑动，走到尽头','打开雪原上的来信，读完收好']
 const stampKey='snow-post-v1-'+location.pathname
@@ -2223,26 +2250,26 @@ const label=(b,s)=>b.querySelector('span').textContent=s
 function days(){let n=new Date();$('#days').textContent=1+Math.round((Date.UTC(n.getFullYear(),n.getMonth(),n.getDate())-Date.UTC(SINCE[0],SINCE[1]-1,SINCE[2]))/864e5)}days();setInterval(days,3e4)
 const IS=(...a)=>a.includes(phase)
 function ui(){
-$('#make').hidden=!!gift||phase!=='intro'
+$('header p').hidden=!gift;$('#make').hidden=!!gift||phase!=='intro'
 weatherButton.hidden=palette.hidden=phase!=='intro'
 if(phase==='lit')earn(0);if(phase==='lakedone')earn(1);if(phase==='riverdone')earn(2);let n=hung.length,lake=view.scene===1,tot=lake?5:7,on=lake?found:n
 $('#dots').innerHTML='<s></s>'.repeat(tot);[...$('#dots').children].forEach((d,i)=>d.classList.toggle('on',i<on))
-again.hidden=!IS('end','fin');again.textContent=phase==='fin'?'从头再玩':'收进水晶球';go.hidden=IS('intro','owl');$('#film').hidden=phase!=='fin';$('header').className=phase==='intro'?'big':IS('story','outro')?'off':'';$('#skip').hidden=!IS('story','outro','river','owl');$('#node').hidden=!IS('river','riverdone');tip.classList.toggle('soft',phase==='river');$('#dots').hidden=IS('river','riverdone','intro','decor','owl','lit2','end','fin');tray.hidden=phase!=='decor';cv.classList.toggle('place',phase==='place')
+again.hidden=!IS('end','fin');again.textContent=phase==='fin'?'从头再玩':'收进水晶球';go.hidden=IS('intro','owl');$('#film').hidden=phase!=='fin';$('header').className=phase==='intro'?'big':IS('story','outro')?'off':'';$('header').classList.toggle('personal',!!gift);$('#skip').hidden=!IS('story','outro','river','owl');$('#node').hidden=!IS('river','riverdone');tip.classList.toggle('soft',phase==='river');$('#dots').hidden=IS('river','riverdone','intro','decor','owl','lit2','end','fin');tray.hidden=phase!=='decor';cv.classList.toggle('place',phase==='place')
 view.wantFoot=phase==='decor'?236:182
 foot.classList.toggle('off',IS('wish','open','fly','travel','lakeopen','story','outro'))
-let T={intro:['划过水晶球唤起星尘 · 点树进入',''],
+let T={intro:['轻触夜空放烟花 · 点树许愿',''],
 river:['滑动，顺着河往前走。点照片可以看大图','看看这一天'],
 riverdone:[RIVEREND,'去河的尽头'],
 fin:[LASTLINE,'回到树下看看'],
 decor:[used.size?'喜欢的都可以多挂几个':'挑几样喜欢的，拖到树上去',used.size>=3?'装饰好了':'帮我都挂上'],
 pick:[n?`亮起来了。树下还有 ${7-n} 份礼物`:'树下有七份礼物，点一份拆开看看',n?'再拆一份':'拆第一份'],
 place:['拖着照片，挂到你喜欢的位置','帮我挑个位置'],
-star:['七份回忆都挂好了。闭上眼睛，许个愿吧','按住，许愿'],
+star:['把新年愿望交给树顶的星星','按住，许愿'],
 lit:['星星说，想带你再去一次那片冰湖','跟着星星走'],
 lake:[found?`还有 ${5-found} 盏灯漂在湖上`:'湖上漂着五盏灯，左右滑动找一找','帮我找找'],
 lakedone:['极光落进湖里，汇成了一条河','顺着河走'],
 owl:['听，好像有谁从天上飞过来了',''],
-lit2:['有一封你的信。圣诞快乐，点灯人','拆开圣诞信'],
+lit2:['有一封你的信。新年快乐，点灯人','拆开新年信'],
 end:['树会一直亮着。点照片，可以再看一遍','再读一遍信']}[phase];if(phase!=='river')tip.style.opacity='';if(T){tip.textContent=T[0];label(go,T[1])}}
 const later=(s,f)=>jobs.push([view.t+s,f])
 const GOLDS=[[2.6,1.5,.55],[2.2,.9,.3],[2.8,2.2,1.4]],ROSE=[[2.6,.5,.6],[2.6,1.1,.9]],ICE=[[.7,1.3,2.6],[1.6,1.9,2.6]]
@@ -2252,7 +2279,7 @@ function burst(p,n,v,c=GOLDS,size=.02,life=1.2,g=.6){for(let i=0;i<n;i++){let a=
 let skipTo=null
 const fill=s=>s.replace('{天}',$('#days').textContent)
 // 一句一句念出来；可以跳过
-function say(lines,each,done){let S=$('#story');lines.forEach((l,i)=>{later(i*each+.3,()=>{S.textContent=fill(l);S.classList.add('on')});later((i+1)*each-.75,()=>S.classList.remove('on'))});let end=()=>{skipTo=null;$('#skip').hidden=true;S.classList.remove('on');done()};skipTo=()=>{jobs=[];end()};later(lines.length*each,end)}
+function say(lines,each,done){let S=$('#story');lines.forEach((l,i)=>{later(i*each+.3,()=>{S.textContent=fill(l);S.classList.add('on')});later((i+1)*each-.75,()=>S.classList.remove('on'))});let end=()=>{skipTo=null;$('header').classList.toggle('personal',!!gift);$('#skip').hidden=true;S.classList.remove('on');done()};skipTo=()=>{jobs=[];end()};later(lines.length*each,end)}
 $('#skip').onclick=()=>{if(phase==='river'){riv.s=REND-1.5;riv.rest=0;return}skipTo&&skipTo()}
 function chapter(i){let c=$('#chapter');c.innerHTML='<small></small><span></span>';c.children[0].textContent=ACTS[i][0];c.children[1].textContent=ACTS[i][1];later(.2,()=>c.classList.add('on'));later(2.7,()=>c.classList.remove('on'))}
 function start(){if(phase!=='intro')return;sound('tannen');chime(84,88,91);shake();phase='story';goal={z:1,ox:0,oy:0};ui();later(OPENING.length*3.1-3.4,()=>goalE=1);say(OPENING,3.1,()=>{goalE=1;setTrack('jingle',.006);chapter(0);later(2.6,()=>{phase='decor';ui()})})}
@@ -2377,6 +2404,10 @@ if(ptr.size===1&&!held)face=null;if(face!==null&&!IS('end','owl','lit2','outro',
 for(let a of['z','ox','oy'])view[a]+=(goal[a]-view[a])*k
 view.fh=mix(view.fh,foot.offsetHeight+30,ease(4));{let d=clamp(goalE-view.e,-dt/3.4,dt/3.4);view.e+=d;let E=view.E=view.e*view.e*(3-2*view.e),W=view.W,H=view.H,top=$('header').offsetHeight*(view.fh<130?1.25:1.02)+$('header').offsetTop,lo=H-view.fh,r=max(H*.11,min(W*.415,H*.24,(lo-top)/2.86)),g=top+max(0,lo-top-2.76*r)*.5+r,B=r*1.36/(3.3*view.s);view.gr=mix(r,hypot(W,H)*.8,E**1.6);view.gx=W/2;view.gy=mix(g,H/2,E)
 if(view.e<1&&view.scene!==1){let n=1-2*(view.hy-.26*view.s)/H;view.z=mix(B,1,E);view.ox=0;view.oy=mix(1-2*g/H-n*B,0,E)}
+const flags=$('#yearPennants')
+flags.hidden=!IS('intro','fin')
+flags.style.visibility=flags.hidden?'hidden':'visible'
+flags.style.left='50%';flags.style.top=(view.gy+view.gr*.32)+'px';flags.style.fontSize=view.gr*.143+'px'
 let p=$('#plate');p.style.opacity=clamp(1-view.e*5,0,1);if(view.e<.25){p.style.fontSize=view.gr*.079+'px';p.style.transform=`translate(${W/2}px,${view.gy+view.gr*1.337}px) translate(-50%,-50%)`}}
 skyStep(dt);snowGlobe(dt);riverStep(dt);owlStep(dt);view.pan+=(goalPan-view.pan)*ease(7);view.foot+=((view.wantFoot||182)-view.foot)*ease(5);view.fade=clamp(view.fade+Math.sign(goalFade-view.fade)*min(abs(goalFade-view.fade),dt/1.35),0,1);view.aur+=(goalAur-view.aur)*ease(.8);view.night+=((view.scene===1?.86+found*.028:0)-view.night)*ease(1.1)
 let boost=IS('outro','fin','lit','end','owl','lit2','travel','lake','lakeopen','lakedone','river','riverdone')||phase==='wish'&&!comet?1.12:1;for(let i=0;i<7;i++){let g=phase==='intro'?(view.hov?1.5:.85+.12*sin(view.t*1.6)):i<=wave?boost:.16;view.lit[i]+=(g-view.lit[i])*ease(1.9)}
@@ -2407,6 +2438,71 @@ buildTray();riverTex();Promise.all([ART.env,ART.seal].map(load)).then(a=>postTex
 if(location.hash==='#dev')window.dev={freeze:v=>{still=v;scale=1;view.dens=1;slow=0;seen=-1e9},owl,post,ltr,openLetter,wrote,full:()=>{goalE=1;view.e=1;wave=6},toLake,toField,outro,openLantern,release,lanAt,phase:x=>{phase=x;ui()},view,gifts,update,render:draw,shake,riv,nodes,REND,cardAt,toRiver,held:()=>held,lanX,lanY,toys:()=>toys,jump:s=>{for(let i=0;i<s*60;i++)update(1/60)},go:()=>go.click(),hung:()=>hung,st:()=>({phase,n:hung.length,parts:parts.length,scale,slow,sprigs:sprigs.length,lights:lights.length,balls:balls.length}),toScreen}})().catch(e=>{console.error(e);$('#fail').hidden=false})
 
 ;
+// Beijing midnight, independent of the viewer's time zone.
+;(()=>{
+ const end=Date.parse('2027-01-01T00:00:00+08:00')
+ const clock=$('#midnight'),sky=$('#sparks'),ctx=sky.getContext('2d')
+ const quiet=matchMedia('(prefers-reduced-motion: reduce)')
+ let w,h,last=0,prev,next=0,side=0,showUntil=0,bursts=[]
+ function resize(){
+   w=innerWidth;h=innerHeight
+   const d=Math.min(devicePixelRatio,2)
+   sky.width=w*d;sky.height=h*d;ctx.setTransform(d,0,0,d,0,0)
+ }
+ function tick(){
+   const n=Math.ceil((end-Date.now())/1000)
+   if(n<=0&&prev>0)showUntil=performance.now()+10000
+   prev=n
+   const digits=[Math.floor(n/3600),Math.floor(n/60)%60,n%60].map(x=>String(x).padStart(2,'0')).join(' : ')
+   clock.textContent=n>0?'北京跨年  ·  '+digits:'✦  2027  新年快乐  ✦'
+ }
+ function fire(x,y,t){
+   const radius=Math.min(w*.24,h*.15,145)
+   const hue=['#ffb951','#ff6067','#ffda89','#ffa6ba'][side++%4]
+   const rays=Array.from({length:68},(_,i)=>{
+     const a=i*2.4,len=radius*(.22+.78*Math.sqrt(Math.random()))
+     return [Math.cos(a)*len,Math.sin(a)*len,.72+Math.random()*.52]
+   })
+   bursts.push({x,y,t,hue,rays})
+   if(bursts.length>7)bursts.shift()
+ }
+ function draw(t){
+   requestAnimationFrame(draw)
+   if(t-last<32)return
+   last=t
+   if(!IS('intro','fin')&&t>showUntil&&bursts.length===0)return
+   ctx.clearRect(0,0,w,h)
+   if(!quiet.matches&&(IS('intro','fin')||t<showUntil)&&t>=next){
+     fire(w*(side%2?.86:.14),h*(.18+Math.random()*.12),t)
+     next=t+(t<showUntil?240:750)
+   }
+   bursts=bursts.filter(b=>t-b.t<1600)
+   for(const b of bursts){
+     const u=(t-b.t)/1200
+     const spread=1-Math.exp(-3.3*u),tail=1-Math.exp(-3.3*Math.max(0,u-.11))
+     const glow=ctx.createRadialGradient(b.x,b.y,0,b.x,b.y,75)
+     glow.addColorStop(0,b.hue);glow.addColorStop(1,'transparent')
+     ctx.globalAlpha=Math.max(0,.42-u);ctx.fillStyle=glow;ctx.fillRect(b.x-75,b.y-75,150,150)
+     ctx.lineWidth=1.6
+     for(const [dx,dy,life] of b.rays){
+       if(u>=life)continue
+       const x=b.x+dx*spread,y=b.y+dy*spread+45*u*u
+       ctx.globalAlpha=(1-u/life)**.8
+       ctx.strokeStyle=b.hue;ctx.beginPath();ctx.moveTo(b.x+dx*tail,b.y+dy*tail+45*(u-.11)**2);ctx.lineTo(x,y);ctx.stroke()
+       ctx.fillStyle='#fff3b8';ctx.fillRect(x-1,y-1,1.8,1.8)
+     }
+   }
+   ctx.globalAlpha=1
+ }
+ resize();tick();setInterval(tick,250)
+ addEventListener('resize',resize)
+ cv.addEventListener('pointerdown',e=>{
+   if(phase==='intro'&&!quiet.matches)fire(e.clientX,e.clientY,performance.now())
+ })
+ requestAnimationFrame(draw)
+})()
+
+;
 if(!gift) (() => {
  const studio=$('#studio'),trial=$('#trial'),frame=trial.querySelector('iframe')
  const field=id=>studio.querySelector('#'+id)
@@ -2414,7 +2510,7 @@ if(!gift) (() => {
  const note=field('notice'),buttons=[field('sendGift'),field('tryGift')]
  const today=new Date()
  date.max=date.value=new Date(today.getTime()-today.getTimezoneOffset()*60000).toISOString().slice(0,10)
- field('message').value='今年的雪，落在我们一起走过的路上。\n愿以后的每个冬天，都有一盏灯等你回家。'
+ field('message').value='新年的第一束烟花，想和你一起看。\n愿 2027 年，我们说过的「改天」，都能变成「今天」。'
  let opened=false,busy=false
  const list=field('draftList'),status=field('saveState')
  const ids=['recipient','sender','since','message','shade','skyChoice']
@@ -2489,6 +2585,8 @@ if(!gift) (() => {
    return {id:crypto.randomUUID(),values:defaults(),count:0,time:Date.now(),rev:0}
  }
  function show(row,album){
+   field('quickURL').hidden=field('quickCopy').hidden=true
+   field('quickURL').value=field('quickStatus').textContent=''
    current={...row}
    ids.forEach((id,i)=>field(id).value=row.values[i])
    photos.splice(0,photos.length,...album)
@@ -2559,6 +2657,21 @@ if(!gift) (() => {
    if(confirm('永久删除「'+(current.values[0].trim()||'未命名礼物')+'」的本机草稿和照片？此操作无法撤销。'))manage('remove')
  }
  /*bridge*/
+ field('quickSend').onclick=()=>{
+   if(!date.reportValidity()||locked)return
+   const {to,from,theme}=draft()
+   const v=[to,from,date.value,field('message').value.trim()||'愿你的每一天都有星光。',theme,sky.value]
+   const key=btoa(String.fromCharCode(...new TextEncoder().encode(JSON.stringify(v)))).replaceAll('+','-').replaceAll('/','_').replace(/=+$/,'')
+   const out=field('quickURL')
+   out.value='https://kayden20021.github.io/kayden-snow/#ny='+key
+   out.hidden=field('quickCopy').hidden=false
+   field('quickStatus').textContent='已生成文字版快信，编辑后请重新生成。'
+ }
+ field('quickCopy').onclick=async()=>{
+   try{await navigator.clipboard.writeText(field('quickURL').value);field('quickStatus').textContent='已复制，可以发给朋友了。'}
+   catch{field('quickURL').select();field('quickStatus').textContent='请长按网址复制。'}
+ }
+ /*bridge*/
  field('transfer').onclick=()=>{
    if(busy||locked||!date.checkValidity()){alert('请等待照片处理完成并检查日期');return}
    if(!confirm('将这份礼物的照片和信件传入云端版编辑器？登录后点保存才会上传。'))return
@@ -2582,7 +2695,7 @@ if(!gift) (() => {
  function draft(){
    const to=field('recipient').value.trim()||'亲爱的你',from=field('sender').value.trim()||'雪原邮差'
    const body=field('message').value.trim()||'愿你的每一天都有星光。'
-   return {to,from,date:date.value,letter:['致 '+to+'，',...body.split(/\n+/).slice(0,600),'圣诞快乐！',from,date.value],photos,theme:shade.value,sky:sky.selectedIndex}
+   return {to,from,date:date.value,letter:['致 '+to+'，',...body.split(/\n+/).slice(0,600),'新年快乐！',from,date.value],photos,theme:shade.value,sky:sky.selectedIndex}
  }
  function refresh(){
    const d=draft(),valid=date.checkValidity()
